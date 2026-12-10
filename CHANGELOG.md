@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
 ### Changed
 - The pinned llama.cpp build is b13145 (from b11750): the first pin that can load Qwen4 GGUFs, which upstream added
   on 2026-12-03 (b11750 knows the qwen4exp architecture but not the qwen4 tokenizer, so it refuses the file; the
