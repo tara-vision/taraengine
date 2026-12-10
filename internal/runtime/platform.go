@@ -35,7 +35,7 @@ func (p Platform) CUDAMajor() int {
 	return 0
 }
 
-// Select picks the build for this machine. Linux takes the CUDA 13.4 build from driver 580, the
+// Select picks the build for this machine. Linux takes the CUDA 13.5 build from driver 580, the
 // CUDA 12.8 build from driver 570 (amd64 only, upstream ships no arm64 12.8 build), else the CPU
 // build. Apple Silicon takes the Metal build. Anything else is not supported in this release.
 func Select(goos, goarch, driverVersion string) (Platform, error) {

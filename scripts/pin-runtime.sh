@@ -35,15 +35,15 @@ render() {
   echo "build: $build"
   echo "assets:"
   entry darwin/arm64 "llama-$build-bin-macos-arm64.tar.gz"
-  entry linux/amd64/cuda13 "llama-$build-bin-ubuntu-cuda-13.4-x64.tar.gz"
+  entry linux/amd64/cuda13 "llama-$build-bin-ubuntu-cuda-13.5-x64.tar.gz"
   entry linux/amd64/cuda12 "llama-$build-bin-ubuntu-cuda-12.8-x64.tar.gz"
   entry linux/amd64/cpu "llama-$build-bin-ubuntu-x64.tar.gz"
-  entry linux/arm64/cuda13 "llama-$build-bin-ubuntu-cuda-13.4-arm64.tar.gz" untested
+  entry linux/arm64/cuda13 "llama-$build-bin-ubuntu-cuda-13.5-arm64.tar.gz" untested
   entry linux/arm64/cpu "llama-$build-bin-ubuntu-arm64.tar.gz" untested
   echo "cudart:"
-  entry linux/amd64/cuda13 "cudart-llama-$build-bin-ubuntu-cuda-13.4-x64.tar.gz"
+  entry linux/amd64/cuda13 "cudart-llama-$build-bin-ubuntu-cuda-13.5-x64.tar.gz"
   entry linux/amd64/cuda12 "cudart-llama-$build-bin-ubuntu-cuda-12.8-x64.tar.gz"
-  entry linux/arm64/cuda13 "cudart-llama-$build-bin-ubuntu-cuda-13.4-arm64.tar.gz" untested
+  entry linux/arm64/cuda13 "cudart-llama-$build-bin-ubuntu-cuda-13.5-arm64.tar.gz" untested
 }
 
 # Check the output path before the first download, so a bad path costs no network traffic.
