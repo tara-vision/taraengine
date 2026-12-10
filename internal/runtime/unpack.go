@@ -16,7 +16,7 @@ import (
 // Unpack extracts a release tarball into dest, dropping the single top-level directory the upstream
 // archives carry (llama-<build>/ or cudart-llama-<build>-.../). Regular files and directories are
 // written; a symlink is kept only when its target is a bare sibling file name (libllama.so ->
-// libllama.so.0, as upstream ships). Any entry that would land outside dest, any absolute name, any
+// libllama.so.1, as upstream ships). Any entry that would land outside dest, any absolute name, any
 // other link and any other type is refused, and the error names the entry.
 //
 // Nothing is skipped silently. An entry that is not inside the top-level directory is an error, and so

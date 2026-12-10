@@ -10,7 +10,7 @@ func TestEmbeddedLock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	if l.Build != "b11750" {
+	if l.Build != "b13145" {
 		t.Fatalf("build %s", l.Build)
 	}
 	for _, key := range []string{"darwin/arm64", "linux/amd64/cuda13", "linux/amd64/cuda12", "linux/amd64/cpu", "linux/arm64/cuda13", "linux/arm64/cpu"} {
@@ -24,8 +24,25 @@ func TestEmbeddedLock(t *testing.T) {
 		}
 	}
 	a := l.Assets["darwin/arm64"]
-	if got := l.URL(a); got != "https://github.com/ggml-org/llama.cpp/releases/download/b11750/llama-b11750-bin-macos-arm64.tar.gz" {
+	if got := l.URL(a); got != "https://github.com/ggml-org/llama.cpp/releases/download/b13145/llama-b13145-bin-macos-arm64.tar.gz" {
 		t.Fatalf("url %s", got)
+	}
+	// Upstream builds CUDA 13 with toolkit 13.5 (b13145 and later); the cuda13 keys name that build.
+	for key, want := range map[string]string{
+		"linux/amd64/cuda13": "llama-b13145-bin-ubuntu-cuda-13.5-x64.tar.gz",
+		"linux/arm64/cuda13": "llama-b13145-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+	} {
+		if got := l.Assets[key].Asset; got != want {
+			t.Errorf("asset %s = %s, want %s", key, got, want)
+		}
+	}
+	for key, want := range map[string]string{
+		"linux/amd64/cuda13": "cudart-llama-b13145-bin-ubuntu-cuda-13.5-x64.tar.gz",
+		"linux/arm64/cuda13": "cudart-llama-b13145-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+	} {
+		if got := l.Cudart[key].Asset; got != want {
+			t.Errorf("cudart %s = %s, want %s", key, got, want)
+		}
 	}
 	if _, err := l.Asset(Platform{OS: "windows", Arch: "amd64", Accel: "cpu"}); err == nil {
 		t.Fatal("unknown platform must fail")

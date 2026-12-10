@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The pinned llama.cpp build is b13145 (from b11750): the first pin that can load Qwen4 GGUFs, which upstream added
+  on 2026-12-03 (b11750 knows the qwen4exp architecture but not the qwen4 tokenizer, so it refuses the file; the
+  dense Qwen4 layers and Qwen4's reasoning format came with the same upstream change). Upstream now builds CUDA 13
+  with toolkit 13.5, so the CUDA 13 build and its runtime bundle are the 13.5 ones; a driver of 580 or newer still
+  selects them. The service fetches the new build on its first start and removes b11750; a daemon run by hand needs
+  `taraengine runtime update`.
+
 ## [0.5.1] - 2026-11-20
 
 ### Security

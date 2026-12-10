@@ -259,7 +259,7 @@ The build is chosen for the machine:
 | Machine                                           | Build     |
 |---------------------------------------------------|-----------|
 | Apple Silicon                                     | Metal     |
-| Linux with an NVIDIA driver of 580 or newer       | CUDA 13.4 |
+| Linux with an NVIDIA driver of 580 or newer       | CUDA 13.5 |
 | Linux amd64 with an NVIDIA driver of 570 or newer | CUDA 12.8 |
 | Any other Linux machine                           | CPU       |
 
