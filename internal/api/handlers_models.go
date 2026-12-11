@@ -110,7 +110,7 @@ func (s *Server) deleteModel(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !v.item.Pulled && v.item.Entry != nil {
+	if !v.item.Pulled && !v.item.OnDisk && v.item.Entry != nil {
 		writeError(w, http.StatusNotFound, name+" is not pulled", "")
 		return
 	}

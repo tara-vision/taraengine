@@ -300,10 +300,10 @@ seconds later, SIGKILL.
 
 ## Models
 
-The catalog is built into the binary. Each entry pins a Hugging Face file by size and sha256, together with the
-projector that lets a model read images and the draft model that speeds it up (speculative decoding: a
-multi-token-prediction head, `mtp`, or a DFlash drafter, `dflash`), when the model has them. A pull fetches all of
-them, a sibling from its own repository when it names one.
+The catalog is built into the binary. Each entry pins a Hugging Face file by size and sha256 (a model published in
+parts, a split GGUF, pins every part), together with the projector that lets a model read images and the draft model
+that speeds it up (speculative decoding: a multi-token-prediction head, `mtp`, or a DFlash drafter, `dflash`), when the
+model has them. A pull fetches all of them, a sibling from its own repository when it names one.
 
 | Name          | Tier            | Size    | Capabilities            | KV cache |
 |---------------|-----------------|---------|-------------------------|----------|
@@ -315,8 +315,10 @@ them, a sibling from its own repository when it names one.
 | qwen3.6:27b   | 32              | 19.1 GB | tools, thinking, vision | q8_0     |
 | qwen3.8:27b   | 32              | 19.0 GB | tools, thinking, vision | q8_0     |
 | qwen3.6:35b   | 48              | 20.4 GB | tools, thinking, vision | q8_0     |
+| qwen4:35b     | 48              | 32.9 GB | tools, thinking, vision | q8_0     |
 
-Size is the main file, as `taraengine list` shows it; the projector and the draft file come on top. KV cache is the
+Size is the model's weights, as `taraengine list` shows it: the main file, and every part of a model published as a
+split GGUF (qwen4:35b comes in three); the projector and the draft file come on top. KV cache is the
 type of the model's attention cache: q8_0 holds less memory than f16 at the same window, and an entry keeps f16 where
 q8_0 cost it more than a tenth of its speed on the RTX 5090 board. A `cache-type-k` or `cache-type-v` in
 `preset_global` sets another for every model, these included. llama.cpp quantizes the V cache only with flash

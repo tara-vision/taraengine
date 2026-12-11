@@ -181,3 +181,34 @@ entries:
       cache-type-k: q8_0
       cache-type-v: q8_0
     notes: Mixture of experts with the best SWE-bench and TAU2 numbers in class.
+  - name: qwen4:35b
+    family: qwen4
+    params: 35B-A3B
+    hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
+    file: Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+    sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
+    size: 10948032
+    parts:
+      - file: Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+        sha256: 5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634
+        size: 27989660224
+      - file: Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+        sha256: 70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7
+        size: 4897230240
+    quantization: Q4_K_M
+    context: 262144
+    capabilities: [tools, thinking, vision]
+    tier: "48"
+    mmproj:
+      file: mmproj-Qwen4-35B-A3B-Q8_0.gguf
+      sha256: a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491
+      size: 614194208
+    mtp:
+      file: mtp-Qwen4-35B-A3B-Q4_0.gguf
+      sha256: a0ffbc982c16e9a51d47a1cd71259ee1aef68bcf37f1435b1d6df23949e2ae57
+      size: 1087188640
+    min_runtime: b13145
+    preset:
+      cache-type-k: q8_0
+      cache-type-v: q8_0
+    notes: Qwen4, a mixture of experts with 3B active; its weights come in three parts.

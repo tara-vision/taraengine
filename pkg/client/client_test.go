@@ -135,7 +135,7 @@ func TestClientRoundTrips(t *testing.T) {
 	if list, err := c.Loaded(ctx); err != nil || len(list) != 1 {
 		t.Fatalf("loaded: %+v %v", list, err)
 	}
-	if all, err := c.Models(ctx); err != nil || len(all) != 8 {
+	if all, err := c.Models(ctx); err != nil || len(all) != 9 {
 		t.Fatalf("models: %d %v", len(all), err)
 	}
 	if d, err := c.Model(ctx, "glm-4.7-flash"); err != nil || d.Preset["c"] != "8192" {

@@ -33,7 +33,7 @@ func TestModelsListMergesCatalogAndBackend(t *testing.T) {
 	h.fake.SetModels(backend.ModelStatus{Name: "gemma4:12b", Status: backend.StatusLoaded, Context: 32768, Memory: &backend.Memory{Bytes: 9 << 30, Source: "measured"}})
 	_, data := h.do(t, http.MethodGet, "/api/models", "", nil)
 	models := decode[[]api.Model](t, data)
-	if len(models) != 8 {
+	if len(models) != 9 {
 		t.Fatalf("%d models", len(models))
 	}
 	byName := map[string]api.Model{}

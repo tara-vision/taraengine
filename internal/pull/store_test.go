@@ -237,3 +237,33 @@ func TestFreeSpaceOfTheTempDir(t *testing.T) {
 		t.Fatal("missing dir must fail")
 	}
 }
+
+func TestPresentSeesAWholeFileOrThePartOfAStoppedPull(t *testing.T) {
+	s := Store{Dir: filepath.Join(t.TempDir(), "models")}
+	if s.Present("org/repo", "a.gguf") {
+		t.Fatal("present with nothing in the store")
+	}
+	part := s.Path("org/repo", "a.gguf") + ".part"
+	if err := os.MkdirAll(filepath.Dir(part), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(part, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !s.Present("org/repo", "a.gguf") {
+		t.Error("the .part of a stopped pull must count as present")
+	}
+	if err := os.Rename(part, s.Path("org/repo", "a.gguf")); err != nil {
+		t.Fatal(err)
+	}
+	if !s.Present("org/repo", "a.gguf") {
+		t.Error("the whole file must count as present")
+	}
+	outside := filepath.Join(filepath.Dir(s.Dir), "a.gguf")
+	if err := os.WriteFile(outside, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if s.Present("org/repo", "../../../a.gguf") {
+		t.Error("a name that would leave the store is never present, even when a file is there")
+	}
+}
