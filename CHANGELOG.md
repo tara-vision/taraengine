@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `qwen4:35b` joins the catalog: Qwen4-35B-A3B from ggml-org, Q4_K_M in three parts, with its projector (images) and
+  its multi-token-prediction draft; tier 48, beside the tier's default, gemma4:31b. It runs on the b13145 runtime pin
+  that came with 0.6.0.
+- A catalog entry can name a model published as a split GGUF: `file` is part 1 and `parts` lists the others, each
+  pinned by size and sha256 and named as llama.cpp's gguf-split names them. A pull fetches every part, `rm` removes
+  them all, the model counts as pulled only with every part in place, and `taraengine list` shows their total size.
+  A `registry.yaml` of your own that uses `parts` needs this release.
+
 ## [0.6.1] - 2026-12-11
 
 ### Security

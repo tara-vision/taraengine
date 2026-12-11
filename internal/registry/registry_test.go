@@ -13,8 +13,8 @@ func TestEmbeddedCatalogLoads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	if len(r.Entries) != 8 {
-		t.Fatalf("entries %d, want 8", len(r.Entries))
+	if len(r.Entries) != 9 {
+		t.Fatalf("entries %d, want 9", len(r.Entries))
 	}
 	for _, tier := range Tiers {
 		if _, ok := r.Default(tier); !ok {
@@ -37,6 +37,31 @@ func TestEmbeddedCatalogLoads(t *testing.T) {
 	}
 	if _, ok := r.Find("nope"); ok {
 		t.Fatal("found a model that does not exist")
+	}
+}
+
+func TestQwen4ComesInThreeParts(t *testing.T) {
+	r, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, ok := r.Find("qwen4:35b")
+	if !ok {
+		t.Fatal("qwen4:35b is not in the catalog")
+	}
+	if e.HFRepo != "ggml-org/Qwen4-35B-A3B-GGUF" || e.File != "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf" ||
+		len(e.Parts) != 2 || e.MMProj == nil || e.MTP == nil || e.Tier != "48" || e.Default ||
+		e.MinRuntime != "b13145" || e.Context != 262144 {
+		t.Fatalf("qwen4:35b entry wrong: %+v", e)
+	}
+	if got := len(e.Files()); got != 5 {
+		t.Errorf("qwen4:35b files %d, want 5: three parts, the projector and the MTP draft", got)
+	}
+	if got, want := e.ModelSize(), int64(10948032+27989660224+4897230240); got != want {
+		t.Errorf("qwen4:35b model size %d, want %d", got, want)
+	}
+	if d, ok := r.Default("48"); !ok || d.Name != "gemma4:31b" {
+		t.Errorf("tier 48 default %q, want gemma4:31b: a default moves only by decision", d.Name)
 	}
 }
 
@@ -95,7 +120,7 @@ func TestLoadFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, err := LoadFile(path)
-	if err != nil || len(r.Entries) != 8 {
+	if err != nil || len(r.Entries) != 9 {
 		t.Fatalf("load file: %v, %d entries", err, len(r.Entries))
 	}
 }
@@ -133,7 +158,7 @@ func TestTheCatalogPinsEachModelsKVCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	q8 := map[string]bool{"gemma4:e4b": true, "glm-4.7-flash": true, "qwen3.6:27b": true, "qwen3.8:27b": true,
-		"qwen3.6:35b": true}
+		"qwen3.6:35b": true, "qwen4:35b": true}
 	for _, e := range r.Entries {
 		k, v := e.Preset["cache-type-k"], e.Preset["cache-type-v"]
 		switch {

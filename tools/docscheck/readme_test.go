@@ -60,13 +60,13 @@ func readmeRows(readme string) [][]string {
 }
 
 // expectedRow is how the README shows a registry entry: the name, the RAM tier with a mark for the tier's default,
-// the size of the main file in decimal gigabytes as `taraengine list` prints it, the capabilities and the KV cache.
+// the size of the model's weights (every part of a split model) in decimal gigabytes as `taraengine list` prints it, the capabilities and the KV cache.
 func expectedRow(e registry.Entry) []string {
 	tier := e.Tier
 	if e.Default {
 		tier += " (default)"
 	}
-	return []string{e.Name, tier, fmt.Sprintf("%.1f GB", float64(e.Size)/1e9), strings.Join(e.Capabilities, ", "),
+	return []string{e.Name, tier, fmt.Sprintf("%.1f GB", float64(e.ModelSize())/1e9), strings.Join(e.Capabilities, ", "),
 		kvCache(e)}
 }
 
