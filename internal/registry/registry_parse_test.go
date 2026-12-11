@@ -255,12 +255,24 @@ func TestParseRefusesBrokenSplits(t *testing.T) {
 		{"a part without its sha256", "m-00001-of-00003.gguf",
 			parts([]string{"  - file: m-00002-of-00003.gguf", "    size: 20"}, partLines("m-00003-of-00003.gguf", 30)),
 			"m-00002-of-00003.gguf has no valid sha256"},
-		{"a split of one part", "m-00001-of-00001.gguf", nil, "a split of one part"},
+		{"parts on a one-part file", "m-00001-of-00001.gguf",
+			parts(partLines("m-00002-of-00001.gguf", 20)), "m-00001-of-00001.gguf is not a split GGUF"},
 	}
 	for _, c := range cases {
 		_, err := Parse([]byte("entries:\n" + entryYAML("a:1", c.file, c.extra...)))
 		if err == nil || !strings.Contains(err.Error(), "a:1") || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: want an error naming a:1 and %q, got %v", c.name, c.want, err)
 		}
+	}
+}
+
+// gguf-split can write a whole model as one part; llama-server loads it like any file, so it takes no parts.
+func TestParseAcceptsAOnePartFileAsAPlainFile(t *testing.T) {
+	r, err := Parse([]byte("entries:\n" + entryYAML("a:1", "m-00001-of-00001.gguf")))
+	if err != nil {
+		t.Fatalf("a one-part file must load as a plain file: %v", err)
+	}
+	if got := len(r.Entries[0].Files()); got != 1 {
+		t.Errorf("Files() has %d files, want 1", got)
 	}
 }

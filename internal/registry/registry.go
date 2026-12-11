@@ -187,19 +187,20 @@ var splitFirst = regexp.MustCompile(`^(.+)-00001-of-(\d{5})\.gguf$`)
 
 // checkParts holds a split model to llama.cpp's naming, which is how llama-server finds the other parts beside the
 // first: the file is part 1 of a count of two or more, and the parts are parts 2 to that count, in order, each from
-// the entry's own repository. A file that is not split takes no parts.
+// the entry's own repository. A file that is not split takes no parts, and neither does a whole model gguf-split
+// wrote as one part (-00001-of-00001), which llama-server loads like any file.
 func (e Entry) checkParts() error {
 	m := splitFirst.FindStringSubmatch(e.File)
-	if m == nil {
+	count := 0
+	if m != nil {
+		count, _ = strconv.Atoi(m[2]) // five digits, by the pattern
+	}
+	if count < 2 {
 		if len(e.Parts) > 0 {
 			return fmt.Errorf("registry: %s has parts, but its file %s is not a split GGUF (<name>-00001-of-<count>.gguf)",
 				e.Name, e.File)
 		}
 		return nil
-	}
-	count, _ := strconv.Atoi(m[2]) // five digits, by the pattern
-	if count < 2 {
-		return fmt.Errorf("registry: %s file %s names a split of one part or none; a split has two or more", e.Name, e.File)
 	}
 	if len(e.Parts) != count-1 {
 		return fmt.Errorf("registry: %s file %s is part 1 of %d, so it needs %d parts, has %d",
