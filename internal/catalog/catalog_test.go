@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -473,5 +474,51 @@ func TestOriginIgnoresTheNoteOfACopiedEntry(t *testing.T) {
 	c.Registry = &registry.Registry{Entries: entries}
 	if got := originsByName(t, c)[entries[0].Name]; got != OriginCatalog {
 		t.Fatalf("a copy with another note: %q, want %q", got, OriginCatalog)
+	}
+}
+
+func TestASplitModelIsPulledOnlyWithEveryPart(t *testing.T) {
+	part := func(file string, size int, sum string) string {
+		return "      - file: " + file + "\n        sha256: " + strings.Repeat(sum, 64) + "\n        size: " +
+			strconv.Itoa(size) + "\n"
+	}
+	body := `entries:
+  - name: a:1
+    family: a
+    hf_repo: org/repo
+    file: m-00001-of-00003.gguf
+    sha256: ` + strings.Repeat("a", 64) + `
+    size: 10
+    tier: "16"
+    parts:
+` + part("m-00002-of-00003.gguf", 20, "b") + part("m-00003-of-00003.gguf", 30, "c")
+	reg, err := registry.Parse([]byte(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := pull.Store{Dir: filepath.Join(t.TempDir(), "models")}
+	c := Catalog{Registry: reg, Store: store, Index: &Index{Path: filepath.Join(store.Dir, "index.json")}}
+	touch(t, store.Path("org/repo", "m-00001-of-00003.gguf"))
+	touch(t, store.Path("org/repo", "m-00002-of-00003.gguf"))
+	it, _, err := c.Find("a:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if it.Pulled {
+		t.Fatal("pulled with part 3 missing: a model that cannot load must not read as pulled")
+	}
+	touch(t, store.Path("org/repo", "m-00003-of-00003.gguf"))
+	it, _, err = c.Find("a:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !it.Pulled {
+		t.Fatal("not pulled with every part in place")
+	}
+	if it.Size != 60 {
+		t.Errorf("size %d, want 60: the main file and its parts", it.Size)
+	}
+	if !strings.HasSuffix(it.ModelPath, "m-00001-of-00003.gguf") {
+		t.Errorf("model path %q, want part 1: llama-server finds the others beside it", it.ModelPath)
 	}
 }

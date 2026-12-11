@@ -118,11 +118,15 @@ func (c Catalog) Find(name string) (Item, bool, error) {
 
 func (c Catalog) fromEntry(e *registry.Entry) Item {
 	it := Item{
-		Name: e.Name, Entry: e, Origin: c.originOf(e), Size: e.Size, ModelPath: c.Store.Path(e.HFRepo, e.File),
+		Name: e.Name, Entry: e, Origin: c.originOf(e), Size: e.ModelSize(), ModelPath: c.Store.Path(e.HFRepo, e.File),
 		NativeContext: e.Context,
 		Capabilities:  slices.Clone(e.Capabilities),
 	}
+	// A split model loads only with every part beside the first, so it is pulled only then.
 	it.Pulled = c.Store.Exists(e.HFRepo, e.File)
+	for _, p := range e.Parts {
+		it.Pulled = it.Pulled && c.Store.Exists(e.HFRepo, p.File)
+	}
 	if p := e.MMProj; p != nil && c.Store.Exists(e.RepoOf(*p), p.File) {
 		it.MMProjPath = c.Store.Path(e.RepoOf(*p), p.File)
 	}
