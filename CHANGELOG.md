@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-11
+
 ### Security
 - Built with Go 1.27.5, which fixes five standard-library advisories govulncheck finds reachable: GO-2026-7037
   (`net/http`, `mime/multipart`: allocations when parsing media types) and GO-2026-7038 (`encoding/json`: memory
