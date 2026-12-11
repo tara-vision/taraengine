@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Built with Go 1.27.5, which fixes five standard-library advisories govulncheck finds reachable: GO-2026-7037
+  (`net/http`, `mime/multipart`: allocations when parsing media types) and GO-2026-7038 (`encoding/json`: memory
+  held by unused decoding errors), both reachable from the API's request handling, and GO-2026-7049, GO-2026-7051
+  and GO-2026-7052 (`net/http`: an HTTP/2 connection through an HTTPS proxy pooled under the target's authority,
+  CPU use in IDNA processing, CPU use in `ReverseProxy` with many trailers).
+
 ## [0.6.0] - 2026-12-10
 
 ### Changed
