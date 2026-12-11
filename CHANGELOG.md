@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
 ### Added
 - `qwen4:35b` joins the catalog: Qwen4-35B-A3B from ggml-org, Q4_K_M in three parts, with its projector (images) and
   its multi-token-prediction draft; tier 48, beside the tier's default, gemma4:31b. It runs on the b13145 runtime pin
