@@ -35,6 +35,10 @@ var hubFiles = map[string]struct {
 }{
 	modelFile: {size: 1185376, sha: modelSHA},
 	projFile:  {size: 5000, sha: projSHA},
+	"ggml-org/split-GGUF/s-00001-of-00003.gguf": {size: 101, sha: strings.Repeat("1", 64)},
+	"ggml-org/split-GGUF/s-00002-of-00003.gguf": {size: 202, sha: strings.Repeat("2", 64)},
+	"ggml-org/split-GGUF/s-00003-of-00003.gguf": {size: 303, sha: strings.Repeat("3", 64)},
+	"org/drafter/d.gguf":                        {size: 404, sha: strings.Repeat("4", 64)},
 }
 
 // hub is a stub of the paths-info endpoint with the shape of the real answer (internal/pull/testdata/paths-info.json).
@@ -443,5 +447,47 @@ func TestFillResolvesASiblingAfterAnotherRepositoryAgainstTheEntry(t *testing.T)
 	}
 	if got := h.requests(); !slices.Equal(got, []string{projFile}) {
 		t.Fatalf("asked %v, want the projector under the entry's repository, not the drafter's", got)
+	}
+}
+
+func TestFillPinsEachPartFromTheEntrysRepository(t *testing.T) {
+	h := newHub(t)
+	text := `entries:
+  - name: split:1b
+    family: split
+    hf_repo: ggml-org/split-GGUF
+    file: s-00001-of-00003.gguf
+    sha256: <pin>
+    size: 0
+    parts:
+      - file: s-00002-of-00003.gguf
+        sha256: <pin>
+        size: 0
+      - file: s-00003-of-00003.gguf
+        sha256: <pin>
+        size: 0
+    mtp:
+      hf_repo: org/drafter
+      file: d.gguf
+      sha256: <pin>
+      size: 0
+`
+	got, err := fillWith(t, h, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"ggml-org/split-GGUF/s-00001-of-00003.gguf", "ggml-org/split-GGUF/s-00002-of-00003.gguf",
+		"ggml-org/split-GGUF/s-00003-of-00003.gguf", "org/drafter/d.gguf"}
+	if asked := h.requests(); !slices.Equal(asked, want) {
+		t.Fatalf("asked %v, want %v: each part from the entry's repository, the drafter from its own", asked, want)
+	}
+	for _, pinned := range []string{
+		"      - file: s-00002-of-00003.gguf\n        sha256: " + strings.Repeat("2", 64) + "\n        size: 202",
+		"      - file: s-00003-of-00003.gguf\n        sha256: " + strings.Repeat("3", 64) + "\n        size: 303",
+		"      file: d.gguf\n      sha256: " + strings.Repeat("4", 64) + "\n      size: 404",
+	} {
+		if !strings.Contains(got, pinned) {
+			t.Errorf("missing pinned block:\n%s\nin:\n%s", pinned, got)
+		}
 	}
 }
