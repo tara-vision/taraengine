@@ -259,7 +259,11 @@ func TestPresentSeesAWholeFileOrThePartOfAStoppedPull(t *testing.T) {
 	if !s.Present("org/repo", "a.gguf") {
 		t.Error("the whole file must count as present")
 	}
-	if s.Present("org/repo", "../../a.gguf") {
-		t.Error("a name that would leave the store is never present")
+	outside := filepath.Join(filepath.Dir(s.Dir), "a.gguf")
+	if err := os.WriteFile(outside, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if s.Present("org/repo", "../../../a.gguf") {
+		t.Error("a name that would leave the store is never present, even when a file is there")
 	}
 }
