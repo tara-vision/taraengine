@@ -10,6 +10,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -44,6 +45,7 @@ type Entry struct {
 	Capabilities []string          `yaml:"capabilities"`
 	Tier         string            `yaml:"tier"`
 	Default      bool              `yaml:"default"`
+	Parts        []Sibling         `yaml:"parts"` // parts 2 to N of a split GGUF whose file is part 1
 	MMProj       *Sibling          `yaml:"mmproj"`
 	MTP          *Sibling          `yaml:"mtp"`    // a multi-token-prediction draft, served as draft-mtp
 	DFlash       *Sibling          `yaml:"dflash"` // a DFlash drafter, served as draft-dflash; never together with mtp
@@ -169,12 +171,50 @@ func (e Entry) validate() error {
 	if e.MTP != nil && e.DFlash != nil {
 		return fmt.Errorf("registry: %s has both mtp and dflash drafts; a model takes one", e.Name)
 	}
+	if err := e.checkParts(); err != nil {
+		return err
+	}
 	for _, f := range e.Files() {
 		if err := f.validate(e.Name); err != nil {
 			return err
 		}
 	}
 	return checkPreset(e.Name, e.Preset)
+}
+
+// splitFirst matches part 1 of a split GGUF as llama.cpp's gguf-split names it: <prefix>-00001-of-<count>.gguf.
+var splitFirst = regexp.MustCompile(`^(.+)-00001-of-(\d{5})\.gguf$`)
+
+// checkParts holds a split model to llama.cpp's naming, which is how llama-server finds the other parts beside the
+// first: the file is part 1 of a count of two or more, and the parts are parts 2 to that count, in order, each from
+// the entry's own repository. A file that is not split takes no parts.
+func (e Entry) checkParts() error {
+	m := splitFirst.FindStringSubmatch(e.File)
+	if m == nil {
+		if len(e.Parts) > 0 {
+			return fmt.Errorf("registry: %s has parts, but its file %s is not a split GGUF (<name>-00001-of-<count>.gguf)",
+				e.Name, e.File)
+		}
+		return nil
+	}
+	count, _ := strconv.Atoi(m[2]) // five digits, by the pattern
+	if count < 2 {
+		return fmt.Errorf("registry: %s file %s names a split of one part or none; a split has two or more", e.Name, e.File)
+	}
+	if len(e.Parts) != count-1 {
+		return fmt.Errorf("registry: %s file %s is part 1 of %d, so it needs %d parts, has %d",
+			e.Name, e.File, count, count-1, len(e.Parts))
+	}
+	for i, p := range e.Parts {
+		if want := fmt.Sprintf("%s-%05d-of-%s.gguf", m[1], i+2, m[2]); p.File != want {
+			return fmt.Errorf("registry: %s part %d is %s, want %s", e.Name, i+2, p.File, want)
+		}
+		if p.HFRepo != "" {
+			return fmt.Errorf("registry: %s part %s names a repository of its own; a part comes from the entry's",
+				e.Name, p.File)
+		}
+	}
+	return nil
 }
 
 func (s Sibling) validate(owner string) error {
@@ -202,9 +242,10 @@ func knownTier(t string) bool {
 	return false
 }
 
-// Files lists the entry's artifacts: the main file, then the projector, then the draft of either kind.
+// Files lists the entry's artifacts: the main file, then its parts, then the projector, then the draft of either kind.
 func (e Entry) Files() []Sibling {
 	files := []Sibling{{File: e.File, SHA256: e.SHA256, Size: e.Size}}
+	files = append(files, e.Parts...)
 	if e.MMProj != nil {
 		files = append(files, *e.MMProj)
 	}
@@ -212,6 +253,15 @@ func (e Entry) Files() []Sibling {
 		files = append(files, *d)
 	}
 	return files
+}
+
+// ModelSize is the size of the model's weights: the main file and its parts, without the projector or draft.
+func (e Entry) ModelSize() int64 {
+	size := e.Size
+	for _, p := range e.Parts {
+		size += p.Size
+	}
+	return size
 }
 
 // RepoOf is the repository a file of the entry comes from: the sibling's own when it names one, else the entry's.

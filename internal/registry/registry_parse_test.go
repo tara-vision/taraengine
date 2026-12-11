@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -178,6 +179,88 @@ func TestPresetAcceptsTheSpecDraftKeysAndRefusesTheRemovedOnes(t *testing.T) {
 		_, err := Parse([]byte(body))
 		if err == nil || !strings.Contains(err.Error(), "llama-server renamed it to "+renamed) {
 			t.Errorf("%s, which llama-server removed, must be refused with its new name: %v", old, err)
+		}
+	}
+}
+
+// partLines is one item of a parts list, pinned, with any extra lines of its own after the file.
+func partLines(file string, size int, extra ...string) []string {
+	lines := []string{"  - file: " + file}
+	for _, e := range extra {
+		lines = append(lines, "    "+e)
+	}
+	return append(lines, "    sha256: "+strings.Repeat("d", 64), "    size: "+strconv.Itoa(size))
+}
+
+func TestParseAcceptsASplitModel(t *testing.T) {
+	extra := []string{"parts:"}
+	extra = append(extra, partLines("m-00002-of-00003.gguf", 20)...)
+	extra = append(extra, partLines("m-00003-of-00003.gguf", 30)...)
+	extra = append(extra, "mtp:", "  file: t.gguf", "  sha256: "+strings.Repeat("e", 64), "  size: 5")
+	r, err := Parse([]byte("entries:\n" + entryYAML("a:1", "m-00001-of-00003.gguf", extra...)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := r.Entries[0]
+	if len(e.Parts) != 2 {
+		t.Fatalf("parts %+v, want two", e.Parts)
+	}
+	var files []string
+	for _, f := range e.Files() {
+		files = append(files, f.File)
+	}
+	want := []string{"m-00001-of-00003.gguf", "m-00002-of-00003.gguf", "m-00003-of-00003.gguf", "t.gguf"}
+	if strings.Join(files, " ") != strings.Join(want, " ") {
+		t.Errorf("Files() = %v, want %v", files, want)
+	}
+	if got := e.ModelSize(); got != 60 {
+		t.Errorf("ModelSize() = %d, want 60: the main file and its parts, without the draft", got)
+	}
+	if got := e.RepoOf(e.Parts[0]); got != "org/repo" {
+		t.Errorf("RepoOf(part) = %q, want the entry's repository", got)
+	}
+}
+
+func TestParseRefusesBrokenSplits(t *testing.T) {
+	parts := func(items ...[]string) []string {
+		out := []string{"parts:"}
+		for _, it := range items {
+			out = append(out, it...)
+		}
+		return out
+	}
+	cases := []struct {
+		name  string
+		file  string
+		extra []string
+		want  string
+	}{
+		{"parts on a file that is not split", "a.gguf",
+			parts(partLines("m-00002-of-00003.gguf", 20)), "a.gguf is not a split GGUF"},
+		{"a split file without its parts", "m-00001-of-00003.gguf", nil, "needs 2 parts, has 0"},
+		{"a part missing", "m-00001-of-00003.gguf",
+			parts(partLines("m-00002-of-00003.gguf", 20)), "needs 2 parts, has 1"},
+		{"parts out of order", "m-00001-of-00003.gguf",
+			parts(partLines("m-00003-of-00003.gguf", 30), partLines("m-00002-of-00003.gguf", 20)),
+			"part 2 is m-00003-of-00003.gguf, want m-00002-of-00003.gguf"},
+		{"a part of another count", "m-00001-of-00003.gguf",
+			parts(partLines("m-00002-of-00004.gguf", 20), partLines("m-00003-of-00003.gguf", 30)),
+			"part 2 is m-00002-of-00004.gguf"},
+		{"a part of another prefix", "m-00001-of-00003.gguf",
+			parts(partLines("n-00002-of-00003.gguf", 20), partLines("m-00003-of-00003.gguf", 30)),
+			"part 2 is n-00002-of-00003.gguf"},
+		{"a part with a repository of its own", "m-00001-of-00003.gguf",
+			parts(partLines("m-00002-of-00003.gguf", 20, "hf_repo: org/other"), partLines("m-00003-of-00003.gguf", 30)),
+			"m-00002-of-00003.gguf names a repository of its own"},
+		{"a part without its sha256", "m-00001-of-00003.gguf",
+			parts([]string{"  - file: m-00002-of-00003.gguf", "    size: 20"}, partLines("m-00003-of-00003.gguf", 30)),
+			"m-00002-of-00003.gguf has no valid sha256"},
+		{"a split of one part", "m-00001-of-00001.gguf", nil, "a split of one part"},
+	}
+	for _, c := range cases {
+		_, err := Parse([]byte("entries:\n" + entryYAML("a:1", c.file, c.extra...)))
+		if err == nil || !strings.Contains(err.Error(), "a:1") || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: want an error naming a:1 and %q, got %v", c.name, c.want, err)
 		}
 	}
 }
