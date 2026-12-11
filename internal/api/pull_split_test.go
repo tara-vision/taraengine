@@ -89,3 +89,21 @@ func TestRemoveDeletesEveryPart(t *testing.T) {
 		}
 	}
 }
+
+func TestDeleteRemovesTheFilesOfASplitPullThatFailedPartway(t *testing.T) {
+	h := newHarness(t, "", withSplitEntry(t))
+	h.fetcher.fail = splitParts[2]
+	pullEvents(t, h, "split:1b")
+	if !h.cat.Store.Exists("org/split", splitParts[0]) || !h.cat.Store.Exists("org/split", splitParts[1]) ||
+		h.cat.Store.Exists("org/split", splitParts[2]) {
+		t.Fatal("the failed pull must leave parts 1 and 2 in place and part 3 missing")
+	}
+	if resp, data := h.do(t, http.MethodDelete, "/api/models/split:1b", "", nil); resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("delete of a half-pulled split model: %d %s: its parts must be removable", resp.StatusCode, data)
+	}
+	for _, file := range splitParts {
+		if h.cat.Store.Exists("org/split", file) {
+			t.Errorf("%s survived the delete", file)
+		}
+	}
+}

@@ -41,6 +41,21 @@ func (s Store) Exists(repo, file string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
+// Present reports whether any of the blob is in the store: the whole file, or the .part file of a pull that stopped.
+// A name that would leave the store is never in it.
+func (s Store) Present(repo, file string) bool {
+	p, err := s.Locate(repo, file)
+	if err != nil {
+		return false
+	}
+	for _, f := range []string{p, p + ".part"} {
+		if info, err := os.Stat(f); err == nil && info.Mode().IsRegular() {
+			return true
+		}
+	}
+	return false
+}
+
 // Remove deletes the given files of repo and their part files, then prunes the directories they leave
 // empty, up to but never including the store root. A missing file is not an error. Every name is checked
 // before anything is removed, so one name that would leave the store refuses the whole call.

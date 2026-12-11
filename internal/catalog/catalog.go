@@ -26,13 +26,16 @@ type Item struct {
 	SHA256       string
 	Quantization string
 	Pulled       bool
-	ModelPath    string
-	MMProjPath   string
-	DraftPath    string
-	DraftKind    string // "mtp" or "dflash" when DraftPath is set
-	Local        bool
-	Inferred     bool
-	Size         int64
+	// OnDisk says that some file of a catalog model is in the store, whole or in part, though the model may not be
+	// pulled: a pull that stopped partway leaves files that delete must still be able to remove.
+	OnDisk     bool
+	ModelPath  string
+	MMProjPath string
+	DraftPath  string
+	DraftKind  string // "mtp" or "dflash" when DraftPath is set
+	Local      bool
+	Inferred   bool
+	Size       int64
 	// NativeContext is the window the model was trained for, 0 when it is unknown: the registry's for a catalog
 	// model, and for an import the one its file's header gave when it was pulled.
 	NativeContext int
@@ -126,6 +129,9 @@ func (c Catalog) fromEntry(e *registry.Entry) Item {
 	it.Pulled = c.Store.Exists(e.HFRepo, e.File)
 	for _, p := range e.Parts {
 		it.Pulled = it.Pulled && c.Store.Exists(e.HFRepo, p.File)
+	}
+	for _, f := range e.Files() {
+		it.OnDisk = it.OnDisk || c.Store.Present(e.RepoOf(f), f.File)
 	}
 	if p := e.MMProj; p != nil && c.Store.Exists(e.RepoOf(*p), p.File) {
 		it.MMProjPath = c.Store.Path(e.RepoOf(*p), p.File)
